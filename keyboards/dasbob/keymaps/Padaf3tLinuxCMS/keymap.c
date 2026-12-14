@@ -9,51 +9,36 @@
 #define FUN 5
 #define NAV 6
 
-#define HRM_COM     LT(NUM, CA_COMM)
-#define HRM_U       LT(SYM, CA_U)
+#define HRM_U       LT(NUM, CA_U)
 #define HRM_E       LSFT_T(CA_E)
-#define HRM_I       LT(NUM, CA_I)
+#define HRM_I       LT(SYM, CA_I)
 #define HRM_K       LGUI_T(CA_K)
 #define HRM_Y       LALT_T(CA_Y)
-#define HRM_EGR     MEH(CA_EGRV)
+#define HRM_EGR     MEH_T(CA_EGRV)
 #define HRM_DOT     LCTL_T(CA_DOT)
 #define HRM_BSP     LT(FUN, KC_BSPC)
 #define HRM_DEL     LT(NAV, KC_DEL)
 
-#define HRM_P       LT(TREM, CA_P)
-#define HRM_T       LT(SYM, CA_T)
+#define HRM_T       LT(CIRC, CA_T)
 #define HRM_S       RSFT_T(CA_S)
-#define HRM_R       LT(NUM, CA_R)
-#define HRM_N       LT(CIRC, CA_N)
+#define HRM_R       LT(SYM, CA_R)
+#define HRM_N       LT(TREM, CA_N)
 #define HRM_C       LCTL_T(CA_C)
-#define HRM_M       MEH(CA_M)
+#define HRM_M       MEH_T(CA_M)
 #define HRM_H       LALT_T(CA_H)
 #define HRM_V       LGUI_T(CA_V)
-#define HRM_LEA     LT(NAV, QK_LEAD)
-#define HRM_LCK     LT(NAV, QK_LLCK)
+// Define with a safe 8-bit placeholder so the 16-bit LT() bits stay intact
+#define HRM_LEA     LT(NAV, KC_NO)
+#define HRM_LCK     LT(NAV, KC_0)
 
-#define HRM_0       LT(SYM, CA_0)
-#define HRM_2       LSFT_T(CA_2)
-#define HRM_1       LT(SYM, CA_1)
-#define HRM_3       RSFT_T(CA_3)
-
-#define WS_1        G(CA_1)
-#define WS_2        G(CA_2)
-#define WS_3        G(CA_3)
-#define WS_4        G(CA_4)
-#define WS_5        G(CA_5)
-#define WS_6        G(CA_6)
-#define WS_7        G(CA_7)
-#define WS_8        G(CA_8)
-#define WS_9        G(CA_9)
-#define WS_10       G(CA_0)
-#define MN_V        G(S(KC_LEFT))
-#define MN_H        G(S(KC_RGHT))
+#define HRM_EQL     LT(SYM, CA_EQL)
+#define HRM_6       LT(SYM, CA_6)
 
 #define HRM_F2      LSFT_T(KC_F2)
 #define HRM_F3      RSFT_T(KC_F3)
 #define TSK_MAN     C(S(KC_ESC))
 #define CTAL_DE     C(A(KC_DEL))
+#define CTLSHFT     LCS(KC_NO)
 
 //MACRO
 enum custom_keycodes {
@@ -79,341 +64,438 @@ enum custom_keycodes {
     CIRCON,
     BACKDIR,
     GRAVE,
-    FATARR,
-    SKINARR,
-    ANGLEB,
-    PARANTESIS,
-    SQAREB,
-    CURLYB,
-    DBLQTE,
-    SGLQTE,
-
-    CTLSHFT,
+    ARROW,
+    LGIL,
+    RGIL
 };
+
+// ARROW tap/hold state
+static uint16_t arrow_timer = 0;
+static bool arrow_active = false;
+static bool arrow_held = false;
+
+static uint16_t labk_timer  = 0;
+static bool     labk_active = false;
+static bool     labk_held   = false;
+
+static uint16_t rabk_timer  = 0;
+static bool     rabk_active = false;
+static bool     rabk_held   = false;
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     uint8_t mod_state = get_mods();
 
     switch (keycode) {
 
-    //CIRC
-    case ACIRC:
-        if (record->event.pressed) {
+        case HRM_LEA:
+            if (record->tap.count && record->event.pressed) {
+                leader_start();
+                return false;
+            }
+            break;
+
+        case HRM_LCK:
+            if (record->tap.count && record->event.pressed) {
+                layer_lock_invert(get_highest_layer(layer_state));
+                return false;
+            }
+            break;
+
+        case LGIL:
+         if (record->event.pressed) {
+             labk_timer  = timer_read();
+             labk_active = true;
+             labk_held   = false;
+         } else {
+             if (labk_active && !labk_held) {
+                 tap_code16(CA_LABK);
+             }
+             labk_active = false;
+         }
+         return false;
+
+        case RGIL:
+         if (record->event.pressed) {
+             rabk_timer  = timer_read();
+             rabk_active = true;
+             rabk_held   = false;
+         } else {
+             if (rabk_active && !rabk_held) {
+                 tap_code16(CA_RABK);
+             }
+             rabk_active = false;
+         }
+         return false;
+
+        //CIRC
+        case ACIRC:
+            if (record->event.pressed) {
+                if(mod_state & MOD_MASK_SHIFT){
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_CIRC);
+                    tap_code16(S(CA_A));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_CIRC);
+                    tap_code16(CA_A);
+                }
+                return false;
+            }
+            break;
+
+        case ECIRC:
+            if (record->event.pressed) {
+                if(mod_state & MOD_MASK_SHIFT){
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_CIRC);
+                    tap_code16(S(CA_E));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_CIRC);
+                    tap_code16(CA_E);
+                }
+                return false;
+            }
+            break;
+
+        case ICIRC:
+            if (record->event.pressed) {
             if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_CIRC);
-                tap_code16(S(CA_A));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_CIRC);
-                tap_code16(CA_A);
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_CIRC);
+                    tap_code16(S(CA_I));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_CIRC);
+                    tap_code16(CA_I);
+                }
+                return false;
             }
-            return false;
-        }
-        break;
+            break;
 
-    case ECIRC:
-        if (record->event.pressed) {
+        case OCIRC:
+            if (record->event.pressed) {
+                if(mod_state & MOD_MASK_SHIFT){
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_CIRC);
+                    tap_code16(S(CA_O));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_CIRC);
+                    tap_code16(CA_O);
+                }
+                return false;
+            }
+            break;
+
+        case UCIRC:
+            if (record->event.pressed) {
+                if(mod_state & MOD_MASK_SHIFT){
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_CIRC);
+                    tap_code16(S(CA_U));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_CIRC);
+                    tap_code16(CA_U);
+                }
+                return false;
+            }
+            break;
+
+        case YCIRC:
+            if (record->event.pressed) {
+                if(mod_state & MOD_MASK_SHIFT){
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_CIRC);
+                    tap_code16(S(CA_Y));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_CIRC);
+                    tap_code16(CA_Y);
+                }
+                return false;
+            }
+            break;
+
+        //TREMA
+        case ATREM:
+            if (record->event.pressed) {
+                if(mod_state & MOD_MASK_SHIFT){
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_DIAE);
+                    tap_code16(S(CA_A));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_DIAE);
+                    tap_code16(CA_A);
+                }
+                return false;
+            }
+            break;
+
+        case ETREM:
+            if (record->event.pressed) {
+                if(mod_state & MOD_MASK_SHIFT){
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_DIAE);
+                    tap_code16(S(CA_E));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_DIAE);
+                    tap_code16(CA_E);
+                }
+                return false;
+            }
+            break;
+
+        case ITREM:
+            if (record->event.pressed) {
             if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_DIAE);
+                    tap_code16(S(CA_I));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_DIAE);
+                    tap_code16(CA_I);
+                }
+                return false;
+            }
+            break;
+
+        case OTREM:
+            if (record->event.pressed) {
+                if(mod_state & MOD_MASK_SHIFT){
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_DIAE);
+                    tap_code16(S(CA_O));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_DIAE);
+                    tap_code16(CA_O);
+                }
+                return false;
+            }
+            break;
+
+        case UTREM:
+            if (record->event.pressed) {
+                if(mod_state & MOD_MASK_SHIFT){
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_DIAE);
+                    tap_code16(S(CA_U));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_DIAE);
+                    tap_code16(CA_U);
+                }
+                return false;
+            }
+            break;
+
+        case YTREM:
+            if (record->event.pressed) {
+                if(mod_state & MOD_MASK_SHIFT){
+                    del_mods(MOD_MASK_SHIFT);
+                    tap_code16(CA_DIAE);
+                    tap_code16(S(CA_Y));
+                    set_mods(mod_state);
+                }else{
+                    tap_code16(CA_DIAE);
+                    tap_code16(CA_Y);
+                }
+                return false;
+            }
+            break;
+
+        //SYMBOL
+        case TILDE:
+            if (record->event.pressed) {
+                tap_code16(CA_DTIL);
+                tap_code16(KC_SPACE);
+                return false;
+            }
+            break;
+
+        case CIRCON:
+            if (record->event.pressed) {
                 tap_code16(CA_CIRC);
-                tap_code16(S(CA_E));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_CIRC);
-                tap_code16(CA_E);
+                tap_code16(KC_SPACE);
+                return false;
+            }
+            break;
+
+        case BACKDIR:
+            if(record->event.pressed) {
+                tap_code16(CA_DOT);
+                tap_code16(CA_DOT);
+                tap_code16(CA_SLSH);
+                return false;
+            }
+            break;
+
+        case GRAVE:
+            if(record->event.pressed) {
+                tap_code16(C(A(CA_CIRC)));
+                tap_code16(KC_SPACE);
+                return false;
+            }
+            break;
+
+        case ARROW:
+            if (record->event.pressed) {
+                arrow_timer = timer_read();
+                arrow_active = true;
+                arrow_held = false;
+            } else {
+                if (arrow_active && !arrow_held) {
+                    tap_code16(CA_EQL);
+                    tap_code16(CA_RABK);
+                }
+                arrow_active = false;
             }
             return false;
         }
-        break;
-
-    case ICIRC:
-        if (record->event.pressed) {
-           if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_CIRC);
-                tap_code16(S(CA_I));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_CIRC);
-                tap_code16(CA_I);
-            }
-            return false;
-        }
-        break;
-
-    case OCIRC:
-        if (record->event.pressed) {
-            if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_CIRC);
-                tap_code16(S(CA_O));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_CIRC);
-                tap_code16(CA_O);
-            }
-            return false;
-        }
-        break;
-
-    case UCIRC:
-        if (record->event.pressed) {
-            if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_CIRC);
-                tap_code16(S(CA_U));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_CIRC);
-                tap_code16(CA_U);
-            }
-            return false;
-        }
-        break;
-
-    case YCIRC:
-        if (record->event.pressed) {
-            if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_CIRC);
-                tap_code16(S(CA_Y));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_CIRC);
-                tap_code16(CA_Y);
-            }
-            return false;
-        }
-        break;
-
-    //TREMA
-    case ATREM:
-        if (record->event.pressed) {
-            if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_DIAE);
-                tap_code16(S(CA_A));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_DIAE);
-                tap_code16(CA_A);
-            }
-            return false;
-        }
-        break;
-
-    case ETREM:
-        if (record->event.pressed) {
-            if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_DIAE);
-                tap_code16(S(CA_E));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_DIAE);
-                tap_code16(CA_E);
-            }
-            return false;
-        }
-        break;
-
-    case ITREM:
-        if (record->event.pressed) {
-           if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_DIAE);
-                tap_code16(S(CA_I));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_DIAE);
-                tap_code16(CA_I);
-            }
-            return false;
-        }
-        break;
-
-    case OTREM:
-        if (record->event.pressed) {
-            if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_DIAE);
-                tap_code16(S(CA_O));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_DIAE);
-                tap_code16(CA_O);
-            }
-            return false;
-        }
-        break;
-
-    case UTREM:
-        if (record->event.pressed) {
-            if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_DIAE);
-                tap_code16(S(CA_U));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_DIAE);
-                tap_code16(CA_U);
-            }
-            return false;
-        }
-        break;
-
-    case YTREM:
-        if (record->event.pressed) {
-            if(mod_state & MOD_MASK_SHIFT){
-                del_mods(MOD_MASK_SHIFT);
-                tap_code16(CA_DIAE);
-                tap_code16(S(CA_Y));
-                set_mods(mod_state);
-            }else{
-                tap_code16(CA_DIAE);
-                tap_code16(CA_Y);
-            }
-            return false;
-        }
-        break;
-    case DBLANGB:
-        if(record->event.pressed) {
-            tap_code16(CA_LDAQ);
-            tap_code16(CA_RDAQ);
-            tap_code16(KC_LEFT);
-            return false;
-        }
-        break;
-    //SYMBOL
-    case TILDE:
-        if (record->event.pressed) {
-            tap_code16(CA_DTIL);
-            tap_code16(KC_SPACE);
-            return false;
-        }
-        break;
-
-    case CIRCON:
-        if (record->event.pressed) {
-            tap_code16(CA_CIRC);
-            tap_code16(KC_SPACE);
-            return false;
-        }
-        break;
-
-    case BACKDIR:
-        if(record->event.pressed) {
-            tap_code16(CA_DOT);
-            tap_code16(CA_DOT);
-            tap_code16(CA_SLSH);
-            return false;
-        }
-        break;
-
-    case GRAVE:
-        if(record->event.pressed) {
-            tap_code16(C(A(CA_CIRC)));
-            tap_code16(KC_SPACE);
-            return false;
-        }
-        break;
-
-    case FATARR:
-        if(record->event.pressed) {
-            tap_code16(CA_EQL);
-            tap_code16(CA_RABK);
-            return false;
-        }
-        break;
-
-    case SKINARR:
-        if(record->event.pressed) {
-            tap_code16(CA_MINS);
-            tap_code16(CA_RABK);
-            return false;
-        }
-        break;
-
-    case ANGLEB:
-        if(record->event.pressed) {
-            tap_code16(CA_LABK);
-            tap_code16(CA_RABK);
-            tap_code16(KC_LEFT);
-            return false;
-        }
-        break;
-
-    case PARANTESIS:
-        if(record->event.pressed) {
-            tap_code16(CA_LPRN);
-            tap_code16(CA_RPRN);
-            tap_code16(KC_LEFT);
-            return false;
-        }
-        break;
-
-    case SQAREB:
-        if(record->event.pressed) {
-            tap_code16(CA_LBRC);
-            tap_code16(CA_RBRC);
-            tap_code16(KC_LEFT);
-            return false;
-        }
-        break;
-
-    case CURLYB:
-        if(record->event.pressed) {
-            tap_code16(CA_LCBR);
-            tap_code16(CA_RCBR);
-            tap_code16(KC_LEFT);
-            return false;
-        }
-        break;
-
-    case DBLQTE:
-        if(record->event.pressed) {
-            tap_code16(CA_DQUO);
-            tap_code16(CA_DQUO);
-            tap_code16(KC_LEFT);
-            return false;
-        }
-        break;
-
-    case SGLQTE:
-        if(record->event.pressed) {
-            tap_code16(CA_QUOT);
-            tap_code16(CA_QUOT);
-            tap_code16(KC_LEFT);
-            return false;
-        }
-        break;
-
-    case CTLSHFT:
-        if (record->event.pressed) {
-            register_code(KC_LCTL);
-            register_code(KC_LSFT);
-        } else {
-            unregister_code(KC_LSFT);
-            unregister_code(KC_LCTL);
-        }
-        break;
-    }
     return true;
 };
 
+#ifndef SYMBOL_HOLD_TERM
+#    define SYMBOL_HOLD_TERM 180
+#endif
+
+void matrix_scan_user(void) {
+    if (arrow_active && !arrow_held && timer_elapsed(arrow_timer) >= SYMBOL_HOLD_TERM) {
+        tap_code16(CA_MINS);
+        tap_code16(CA_RABK);
+        arrow_held = true;
+    }
+    if (labk_active && !labk_held && timer_elapsed(labk_timer) >= SYMBOL_HOLD_TERM) {
+        tap_code16(CA_LDAQ);
+        labk_held = true;
+    }
+    if (rabk_active && !rabk_held && timer_elapsed(rabk_timer) >= SYMBOL_HOLD_TERM) {
+        tap_code16(CA_RDAQ);
+        rabk_held = true;
+    }
+}
+
+uint16_t get_alt_repeat_key_keycode_user(uint16_t keycode, uint8_t mods) {
+    switch (keycode) {
+        // Same-Finger Bigram Fixes (Base Layer)
+        case CA_P:    return CA_T;    // pt (TypeScript, script, option, accepter)
+        case CA_F:    return CA_T;    // ft (after, often, left, shift)
+        case HRM_C:   return CA_D;    // cd (cd command, anecdote)
+        case CA_L:    return CA_M;    // lm (film, calm)
+        case HRM_S:   return CA_L;    // sl (slow, sleep, slice, island)
+        case HRM_R:   return CA_H;    // rh (rhume, rhythm)
+        case HRM_N:   return CA_V;    // nv (environnement, envoyer, envie, env)
+        case CA_O:    return CA_E;    // oe (does, goes)
+        case HRM_E:   return CA_O;    // eo (people, video, géométrie)
+        case CA_EACU: return CA_U;    // éu (réussir, réunion, réutiliser)
+        case HRM_U:   return CA_EACU; // ué (situé, habitué, effectué)
+        case CA_A:    return CA_W;    // aw (await, draw, raw, aware)
+        case HRM_K:   return CA_N;    // kn (know, known, unknown)
+        case CA_X:    return CA_P;    // xp (export, expect, expérience)
+
+        // Multi-bracket arrow function chains:
+        // ( -> ) -> = -> > -> { -> }
+        // { -> } -> = -> > -> { -> }
+        // [ -> ] -> = -> > -> { -> }
+        case CA_LPRN: return CA_RPRN;
+        case CA_LCBR: return CA_RCBR;
+        case CA_LBRC: return CA_RBRC;
+
+        case CA_RPRN:
+        case CA_RCBR:
+        case CA_RBRC:
+            return CA_EQL;
+
+        case CA_EQL:
+            return CA_RABK;
+
+        case CA_RABK:
+            return CA_LCBR;
+
+        // Generics: < -> > -> (  (e.g., List<T> -> List<T>())
+        case LGIL: return RGIL;
+        case RGIL: return CA_LPRN;
+
+        // C# & TS Multi-Character Operators
+        case CA_EXLM: return CA_EQL;  // !=
+        case CA_MINS: return CA_RABK; // ->
+        case CA_PLUS: return CA_EQL;  // +=
+        case CA_SLSH: return CA_ASTR; // /*
+        case CA_ASTR: return CA_SLSH; // */
+        case CA_PIPE: return CA_EQL;  // |=
+        case CA_AMPR: return CA_EQL;  // &=
+        case CA_PERC: return CA_EQL;  // %=
+        case CA_COLN: return CA_COLN; // :: (C# global::)
+        case CA_DOT:  return CA_DOT;  // .. (C# range operator)
+    }
+    return KC_TRNS;
+}
+
+void leader_end_user(void) {
+    // TypeScript: console.log(|)
+    if (leader_sequence_two_keys(HRM_C, CA_L)) {
+        SEND_STRING("console.log()" SS_TAP(X_LEFT));
+    }
+    // C#: Console.WriteLine(|);
+    else if (leader_sequence_two_keys(HRM_C, CA_W)) {
+        SEND_STRING("Console.WriteLine();" SS_TAP(X_LEFT) SS_TAP(X_LEFT));
+    }
+        // Anonymous arrow function: () => {
+        //     |
+        //}
+    else if (leader_sequence_two_keys(CA_A, CA_F)) {
+        SEND_STRING("() => {\n" SS_TAP(X_UP) SS_TAP(X_END) "\n");
+    }
+
+    // Try-catch block (cursor inside try):
+    // try {
+    //     |
+    // } catch () {
+    // }
+    else if (leader_sequence_two_keys(HRM_T, HRM_R)) {
+        SEND_STRING("try {\n\n} catch () {\n}" SS_TAP(X_UP) SS_TAP(X_UP) SS_TAP(X_TAB));
+    }
+    // Multi-line doc comment (cursor on middle * line):
+    // /**
+    //  * |
+    //  */
+    else if (leader_sequence_two_keys(CA_D, HRM_C)) {
+        SEND_STRING("/**\n * \n */" SS_TAP(X_UP) SS_TAP(X_END));
+    }
+    // TODO comment: // TODO: |
+    else if (leader_sequence_two_keys(HRM_T, CA_D)) {
+        SEND_STRING("// TODO: ");
+    }
+    // Class field modifier: private readonly |
+    else if (leader_sequence_two_keys(CA_P, HRM_R)) {
+        SEND_STRING("private readonly ");
+    }
+    // Early null return: return |;
+    else if (leader_sequence_two_keys(HRM_R, HRM_E)) {
+        SEND_STRING("return ;" SS_TAP(X_LEFT));
+    }
+}
+
 //COMBO
 //Layer base
+const uint16_t PROGMEM combo_bsls1[] =      {CA_Z, CA_J, COMBO_END};
 const uint16_t PROGMEM combo_esc[] =        {CA_J, CA_O, CA_EACU, COMBO_END};
 const uint16_t PROGMEM combo_tab[] =        {CA_J, CA_O, COMBO_END};
 const uint16_t PROGMEM combo_agrv[] =       {CA_O, CA_EACU, COMBO_END};
-const uint16_t PROGMEM combo_underline[] =  {HRM_Y, HRM_EGR, COMBO_END};
+const uint16_t PROGMEM combo_slsh[] =       {HRM_K, HRM_Y, COMBO_END}; 
+const uint16_t PROGMEM combo_exclam[] =     {HRM_Y, HRM_EGR, COMBO_END};
 const uint16_t PROGMEM combo_dash[] =       {HRM_EGR, HRM_DOT, COMBO_END};
-const uint16_t PROGMEM combo_cced[] =       {HRM_C, CA_M, COMBO_END};
-const uint16_t PROGMEM combo_ugrv[] =       {CA_M, HRM_H, COMBO_END};
+const uint16_t PROGMEM combo_cced[] =       {HRM_C, HRM_M, COMBO_END};
+const uint16_t PROGMEM combo_ugrv[] =       {HRM_M, HRM_H, COMBO_END};
 const uint16_t PROGMEM combo_q[] =          {CA_D, CA_L, COMBO_END};
 const uint16_t PROGMEM combo_enter[] =      {CA_L, CA_QUOT, COMBO_END};
 const uint16_t PROGMEM combo_capsworld[] =  {CA_D, CA_L, CA_QUOT, COMBO_END};
+
 //layer circ - trem
 const uint16_t PROGMEM combo_oe1[] =        {ECIRC, UCIRC, COMBO_END};
 const uint16_t PROGMEM combo_oe2[] =        {ETREM, UTREM, COMBO_END};
@@ -421,16 +503,9 @@ const uint16_t PROGMEM combo_ae1[] =        {ACIRC, ICIRC, COMBO_END};
 const uint16_t PROGMEM combo_ae2[] =        {ATREM, ITREM, COMBO_END};
 const uint16_t PROGMEM combo_tab1[] =       {CA_J, OCIRC, COMBO_END};
 const uint16_t PROGMEM combo_tab2[] =       {CA_J, OTREM, COMBO_END};
-const uint16_t PROGMEM combo_dab[] =        {CA_LDAQ, CA_RDAQ, COMBO_END};
-//Layer sym
-const uint16_t PROGMEM combo_fatarrow[] =   {CA_SCLN, CA_LBRC, COMBO_END};
-const uint16_t PROGMEM combo_skinarrow[] =  {CA_DLR, CA_LCBR, COMBO_END};
-const uint16_t PROGMEM combo_angleb[] =     {CA_LABK, CA_RABK, COMBO_END};
-const uint16_t PROGMEM combo_parentesis[] = {CA_LPRN, CA_RPRN, COMBO_END};
-const uint16_t PROGMEM combo_squareb[] =    {CA_LBRC, CA_RBRC, COMBO_END};
-const uint16_t PROGMEM combo_curlyb[] =     {CA_LCBR, CA_RCBR, COMBO_END};
-const uint16_t PROGMEM combo_dblqte[] =     {CA_RABK, CA_DQUO, COMBO_END};
-const uint16_t PROGMEM combo_sglqte[] =     {CA_RABK, CA_QUOT, COMBO_END};
+//layer sym
+const uint16_t PROGMEM combo_bsls2[] =      {GRAVE, LGIL, COMBO_END};
+const uint16_t PROGMEM combo_unds[] =       {CA_PLUS, CA_LBRC, COMBO_END};
 
 //Layer Number
 
@@ -439,13 +514,15 @@ combo_t key_combos[] = {
     COMBO(combo_esc, KC_ESC),
     COMBO(combo_tab, KC_TAB),
     COMBO(combo_agrv, CA_AGRV),
-    COMBO(combo_underline, CA_UNDS),
+    COMBO(combo_exclam, CA_EXLM),
     COMBO(combo_dash, CA_MINS),
     COMBO(combo_cced, CA_CCED),
     COMBO(combo_ugrv, CA_UGRV),
     COMBO(combo_q, CA_Q),
     COMBO(combo_enter, KC_ENTER),
     COMBO(combo_capsworld, CW_TOGG),
+    COMBO(combo_slsh, CA_SLSH),
+    COMBO(combo_bsls1, CA_BSLS),
     //Layer circ - trem
     COMBO(combo_oe1, CA_OE),
     COMBO(combo_oe2, CA_OE),
@@ -453,75 +530,73 @@ combo_t key_combos[] = {
     COMBO(combo_ae2, CA_AE),
     COMBO(combo_tab1, KC_TAB),
     COMBO(combo_tab2, KC_TAB),
-    COMBO(combo_dab, DBLANGB),
-//Layer sym
-    COMBO(combo_fatarrow, FATARR),
-    COMBO(combo_skinarrow, SKINARR),
-    COMBO(combo_angleb, ANGLEB),
-    COMBO(combo_parentesis, PARANTESIS),
-    COMBO(combo_squareb, SQAREB),
-    COMBO(combo_curlyb, CURLYB),
-    COMBO(combo_dblqte, DBLQTE),
-    COMBO(combo_sglqte, SGLQTE)
+    //Layer symbol
+    COMBO(combo_bsls2, CA_BSLS),
+    COMBO(combo_unds, CA_UNDS)
 };
 
 const custom_shift_key_t custom_shift_keys[] = {
-    {HRM_DOT , HRM_DOT}, // Shift . is .
-    {CA_COMM, CA_COMM}, // Shift , is ,
-    {CA_QUOT, CA_QUOT}, // Shift ' is '
-    {CA_DEG, CA_COPY}, // Shift ° is ©
-    {CA_UNDS, CA_UNDS},// Shift _ is _
-    {CA_MINS, CA_MINS} // Shift - is -
+    {HRM_DOT , CA_COLN}, // Shift . is :
+    {CA_COMM, CA_SCLN}, // Shift , is ;
+    {CA_QUOT, CA_QUES}, // Shift ' is ?
 };
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
     [BASE] = LAYOUT_split_3x5_3(
         CA_Z,     CA_J,     CA_O,     CA_EACU,  CA_B,           CA_F,     CA_D,     CA_L,     CA_QUOT,  CA_X,
-        CA_A,     HRM_I,    HRM_E,    HRM_U,    CA_COMM,        HRM_P,    HRM_T,    HRM_S,    HRM_R,    HRM_N,
+        CA_A,     HRM_I,    HRM_E,    HRM_U,    CA_COMM,        CA_P,     HRM_T,    HRM_S,    HRM_R,    HRM_N,
         HRM_K,    HRM_Y,    HRM_EGR,  HRM_DOT,  CA_W,           CA_G,     HRM_C,    HRM_M,    HRM_H,    HRM_V,
-                            QK_REP,   HRM_BSP,  HRM_DEL,        HRM_LEA,  KC_SPC,   QK_REP
+                            QK_AREP,  HRM_BSP,  HRM_DEL,        HRM_LEA,  KC_SPC,   QK_REP
     ),
 
     [CIRC] = LAYOUT_split_3x5_3(
         _______,  _______,  OCIRC,    _______,  _______,        _______,  _______,  _______,  _______,  _______,
-        ACIRC,    ICIRC,    ECIRC,    UCIRC,    CA_DEG,         _______,  _______,  _______,  _______,  _______,
-        _______,  YCIRC,    CA_LDAQ,  CA_RDAQ,  _______,        _______,  _______,  _______,  _______,  _______,
+        ACIRC,    ICIRC,    ECIRC,    UCIRC,    _______,        _______,  _______,  _______,  _______,  _______,
+        _______,  YCIRC,    _______,  _______,  _______,        _______,  _______,  _______,  _______,  _______,
                             _______,  _______,  _______,        HRM_LEA,  _______,  _______
     ),
 
     [TREM] = LAYOUT_split_3x5_3(
         _______,  _______,  OTREM,    _______,  _______,        _______,  _______,  _______,  _______,  _______,
-        ATREM,    ITREM,    ETREM,    UTREM,    CA_DEG,         _______,  _______,  _______,  _______,  _______,
-        _______,  YTREM,    CA_LDAQ,  CA_RDAQ,  _______,        _______,  _______,  _______,  _______,  _______,
+        ATREM,    ITREM,    ETREM,    UTREM,    _______,        _______,  _______,  _______,  _______,  _______,
+        _______,  YTREM,    _______,  _______,  _______,        _______,  _______,  _______,  _______,  _______,
                             _______,  _______,  _______,        HRM_LEA,  _______,  _______
     ),
 
     [NUM] = LAYOUT_split_3x5_3(
-        WS_1,     WS_2,     WS_3,     WS_4,     MN_V,           MN_H,     WS_5,     WS_6,     WS_7,     WS_8,
-        CA_6,     CA_4,     HRM_2,    HRM_0,    CA_8,           CA_9,     HRM_1,    HRM_3,    CA_5,     CA_7,
-        KC_LGUI,  KC_LALT,  KC_MEH,   KC_LCTL,  WS_9,           WS_10,    KC_LCTL,  KC_MEH,   KC_LALT,  KC_LGUI,
-                            _______,  _______,  _______,        HRM_LCK,  _______,  _______
+        CA_DEG,   CA_LBRC,  CA_RBRC,  XXXXXXX,  XXXXXXX,        CA_ASTR,  CA_7,     CA_8,     CA_9,     CA_SLSH,
+        XXXXXXX,  HRM_EQL,  CA_PERC,  XXXXXXX,  XXXXXXX,        CA_PLUS,  CA_4,     CA_5,     HRM_6,    CA_MINS,
+        KC_LGUI,  KC_LALT,  KC_LCTL,  XXXXXXX,  XXXXXXX,        CA_COMM,  CA_1,     CA_2,     CA_3,     CA_DOT,
+                            _______,  _______,  _______,        HRM_LCK,  _______,  CA_0
     ),
 
     [SYM] = LAYOUT_split_3x5_3(
-        GRAVE,    CA_LABK,  CA_RABK,  CA_DQUO,  CA_QUOT,        CA_AMPR,  CA_SCLN,  CA_LBRC,  CA_RBRC,  CA_PERC,
-        CA_EXLM,  CA_MINS,  CA_PLUS,  CA_EQL,   CA_HASH,        CA_PIPE,  CA_COLN,  CA_LPRN,  CA_RPRN,  CA_QUES,
-        CIRCON,   CA_SLSH,  CA_ASTR,  CA_BSLS,  BACKDIR,        TILDE,    CA_DLR,   CA_LCBR,  CA_RCBR,  CA_AT,
+        GRAVE,    LGIL,     RGIL,     CA_MINS,  CA_PIPE,        CIRCON,   CA_LCBR,  CA_RCBR,  CA_DLR,   ARROW,
+        CA_EXLM,  CA_ASTR,  CA_SLSH,  CA_EQL,   CA_AMPR,        CA_HASH,  CA_LPRN,  CA_RPRN,  CA_SCLN,  CA_DQUO,
+        TILDE,    CA_PLUS,  CA_LBRC,  CA_RBRC,  CA_PERC,        CA_AT,    CA_COLN,  CA_COMM,  CA_DOT,   CA_QUOT,
                             _______,  _______,  _______,        HRM_LCK,  _______,  _______
     ),
 
     [FUN] = LAYOUT_split_3x5_3(
-        CTAL_DE,  TSK_MAN,  _______,  KC_F12,   _______,        _______,  KC_F11,   _______,  _______,  _______,
-        KC_F6,    KC_F4,    HRM_F2,   KC_F10,   KC_F8,          KC_F9,    KC_F1,    HRM_F3,   KC_F5,    KC_F7,
-        KC_LGUI,  KC_LALT,  KC_MEH,   KC_LCTL,  KC_PSCR,        KC_APP,   KC_LCTL,  KC_MEH,   KC_LALT,  KC_LGUI,
-                            _______,  _______,  _______,        HRM_LCK,  _______,  _______
+        CTAL_DE,  TSK_MAN,  XXXXXXX,  KC_APP,   XXXXXXX,        XXXXXXX,  KC_F7,    KC_F8,    KC_F9,    KC_F12,
+        XXXXXXX,  XXXXXXX,  KC_LSFT,  KC_LCTL,  XXXXXXX,        XXXXXXX,  KC_F4,    KC_F5,    KC_F6,    KC_F11,
+        KC_LGUI,  KC_LALT,  KC_MEH,   KC_PSCR,  XXXXXXX,        XXXXXXX,  KC_F1,    KC_F2,    KC_F3,    KC_F10,
+                            _______,  _______,  _______,        QK_LLCK,  _______,  _______
     ),
 
     [NAV] = LAYOUT_split_3x5_3(
-        PF_UNDO,  PF_CUT,   PF_COPY,  PF_PSTE,  PF_REDO,        _______,  KC_HOME,  KC_PGUP,  KC_PGDN,  KC_END,
-        KC_LGUI,  KC_LALT,  KC_LSFT,  KC_LCTL,  CTLSHFT,        KC_ENTER, KC_LEFT,  KC_UP,    KC_DOWN,  KC_RGHT,
-        _______,  _______,  KC_MEH,   _______,  _______,        PF_SLTA,  SELWBAK,  SELWORD,  SELLINE,  KC_INS,
+        PF_UNDO,  PF_CUT,   PF_COPY,  PF_PSTE,  PF_REDO,        XXXXXXX,  KC_HOME,  KC_PGDN,  KC_PGUP,  KC_END,
+        XXXXXXX,  XXXXXXX,  KC_LSFT,  KC_LCTL,  CTLSHFT,        KC_ENTER, KC_LEFT,  KC_DOWN,  KC_UP,    KC_RGHT,
+        KC_LGUI,  KC_LALT,  KC_MEH,   XXXXXXX,  XXXXXXX,        PF_SLTA,  SELWBAK,  SELWORD,  SELLINE,  KC_INS,
                             _______,  _______,  _______,        QK_LLCK,  _______,  _______
     ),
 };
+
+const char chordal_hold_layout[MATRIX_ROWS][MATRIX_COLS] PROGMEM =
+    LAYOUT_split_3x5_3(
+        'L', 'L', 'L', 'L', 'L',    'R', 'R', 'R', 'R', 'R',
+        'L', 'L', 'L', 'L', 'L',    'R', 'R', 'R', 'R', 'R',
+        'L', 'L', 'L', 'L', 'L',    'R', 'R', 'R', 'R', 'R',
+                  '*', '*', '*',    '*', '*', '*'
+    );
